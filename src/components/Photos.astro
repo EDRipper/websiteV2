@@ -1,0 +1,183 @@
+---
+import '@fontsource/reenie-beanie/latin-400.css';
+import { photos } from '../data/content';
+// A little pile of prints. Click (or press) the top
+// one to send it to the back. Each print has a scrawl on its bottom margin.
+const tilts = [-3.5, 3, 2.5, -1, 4, -2.5, 1.5, -4];
+const pos = ['50% 40%', '46% 55%', '50% 30%', '50% 30%', '35% 45%', '50% 30%', '50% 40%', '50% 30%'];
+const scrawl = [-2, 1, 1.5, -1, 2.5, -1.5, 2, -2.5]; // the pen is never quite level
+---
+
+<div class="pile">
+	<div class="stack" role="button" tabindex="0" aria-label="Photos of me. Press to shuffle.">
+		{
+			photos.map((p, i) => (
+				<figure class="print" data-i={i} style={`--r:${tilts[i]}deg; --d:${i}; z-index:${photos.length - i}`}>
+					<img
+						src={p.src}
+						alt={p.alt}
+						width={p.w}
+						height={p.h}
+						style={`object-position:${pos[i]}`}
+						loading={i === 0 ? 'eager' : 'lazy'}
+						decoding="async"
+						fetchpriority={i === 0 ? 'high' : 'low'}
+					/>
+					<figcaption class="hand" style={`--s:${scrawl[i]}deg`}>{p.note}</figcaption>
+				</figure>
+			))
+		}
+	</div>
+</div>
+
+<style>
+	.pile {
+		--grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+		--print: #fdfcf8;
+		--pen: #2b2a33;
+		position: relative;
+		flex: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+	@media (prefers-color-scheme: dark) {
+		.pile {
+			--print: #e9e6de;
+			--pen: #2b2a33;
+		}
+	}
+
+	.stack {
+		position: relative;
+		width: 8.5rem;
+		aspect-ratio: 4 / 5;
+		cursor: pointer;
+	}
+	.stack:focus-visible {
+		outline-offset: 10px;
+	}
+	.print {
+		position: absolute;
+		inset: 0;
+		margin: 0;
+		padding: 6px 6px 0;
+		display: flex;
+		flex-direction: column;
+		background: var(--print);
+		border-radius: 1.5px;
+		box-shadow:
+			0 0 0 0.5px rgb(0 0 0 / 0.08),
+			0 1px 2px rgb(0 0 0 / 0.07),
+			0 6px 14px -6px rgb(0 0 0 / 0.22);
+		rotate: var(--r);
+		translate: calc(min(var(--d), 3) * 1.5px) calc(min(var(--d), 3) * -1.5px);
+		transition:
+			rotate 0.5s var(--ease),
+			translate 0.5s var(--ease),
+			scale 0.5s var(--ease);
+	}
+	/* paper tooth over the whole print, photo included */
+	.print::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: var(--grain);
+		background-size: 140px;
+		opacity: 0.16;
+		mix-blend-mode: multiply;
+		pointer-events: none;
+		border-radius: inherit;
+	}
+	@media (prefers-color-scheme: dark) {
+		.print {
+			box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.75);
+		}
+	}
+	.print img {
+		flex: 1;
+		min-height: 0;
+		width: 100%;
+		object-fit: cover;
+		border-radius: 0.5px;
+		box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.1);
+	}
+	.print figcaption {
+		height: 1.5rem;
+		line-height: 1.5rem;
+		font-size: 1.15rem;
+		text-align: center;
+		color: var(--pen);
+		rotate: var(--s);
+		white-space: nowrap;
+		overflow: hidden;
+	}
+	.hand {
+		font-family: 'Reenie Beanie', 'Bradley Hand', cursive;
+		font-weight: 400;
+	}
+	.stack:hover .print[data-top] {
+		rotate: calc(var(--r) * 0.4);
+		scale: 1.02;
+	}
+	.print.flick {
+		translate: 115% -8%;
+		rotate: 14deg;
+		transition-duration: 0.32s;
+		transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+	}
+
+	@media (max-width: 40rem) {
+		.stack {
+			width: 6.5rem;
+		}
+		.print {
+			padding: 4px 4px 0;
+		}
+		.print figcaption {
+			height: 1.15rem;
+			line-height: 1.15rem;
+			font-size: 0.95rem;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.print {
+			transition: none;
+		}
+	}
+</style>
+
+<script>
+	const stack = document.querySelector<HTMLElement>('.stack')!;
+	const prints = [...stack.querySelectorAll<HTMLElement>('.print')];
+	let order = prints.map((_, i) => i); // order[0] is on top
+	let busy = false;
+
+	const layout = () => {
+		order.forEach((idx, depth) => {
+			const p = prints[idx];
+			p.style.setProperty('--d', String(depth));
+			p.style.zIndex = String(prints.length - depth);
+			p.toggleAttribute('data-top', depth === 0);
+		});
+	};
+	layout();
+
+	const shuffle = () => {
+		if (busy) return;
+		busy = true;
+		const top = prints[order[0]];
+		top.classList.add('flick');
+		setTimeout(() => {
+			order = [...order.slice(1), order[0]];
+			top.classList.remove('flick');
+			layout();
+			setTimeout(() => (busy = false), 260);
+		}, 320);
+	};
+	stack.addEventListener('click', shuffle);
+	stack.addEventListener('keydown', (e) => {
+		if (e.key === 'Enter' || e.key === ' ') {
+			e.preventDefault();
+			shuffle();
+		}
+	});
+</script>

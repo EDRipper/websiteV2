@@ -1,0 +1,45 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Off the path · Euan Ripper">
+	<main class="wrap lost">
+		<pre aria-hidden="true" class="moor">{`
+        .                 /\\
+       /\\     .-.        /  \\        .
+  ____/  \\___(   )______/    \\___/\\____
+          ·  ·  ·  ·  ·  `}<span class="me">●</span>{`  ·  ·  ·  ?
+`}</pre>
+		<h1>You’ve wandered off the path.</h1>
+		<p>Nothing lives at this address. <a href="/">Head back to camp →</a></p>
+	</main>
+</Base>
+
+<style>
+	.lost {
+		padding-top: 22vh;
+	}
+	.moor {
+		font-family: var(--mono);
+		font-size: 0.8rem;
+		line-height: 1.25;
+		color: var(--faint);
+		margin: 0 0 2rem;
+		overflow: hidden;
+	}
+	.me {
+		color: var(--accent);
+		display: inline-block;
+		animation: wander 3s ease-in-out infinite;
+	}
+	@keyframes wander {
+		50% {
+			translate: 0.6ch 0;
+		}
+	}
+	h1 {
+		font-size: 1.75rem;
+		font-weight: 420;
+		margin-bottom: 0.5rem;
+	}
+</style>

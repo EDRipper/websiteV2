@@ -1,0 +1,51 @@
+---
+import '@fontsource-variable/newsreader/opsz.css';
+import '../styles/global.css';
+import { SITE } from '../data/content';
+import Sticker from '../components/Sticker.astro';
+
+interface Props {
+	title?: string;
+	description?: string;
+	/** pin the browser chrome colour (e.g. the always-black poster) */
+	themeColor?: string;
+}
+const {
+	title = 'Euan Ripper',
+	themeColor,
+	description = 'Maker from rural England. Hack Club fellow, strandbeest builder, Mechatronics and Robotics student at Loughborough.'
+} = Astro.props;
+const canonical = new URL(Astro.url.pathname, SITE).href;
+---
+
+<!doctype html>
+<html lang="en-GB">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonical} />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		{
+			themeColor ? (
+				<meta name="theme-color" content={themeColor} />
+			) : (
+				<>
+					<meta name="theme-color" content="#f7f6f2" media="(prefers-color-scheme: light)" />
+					<meta name="theme-color" content="#131312" media="(prefers-color-scheme: dark)" />
+				</>
+			)
+		}
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={canonical} />
+		<meta property="og:image" content={new URL('/img/dusk.webp', SITE).href} />
+		<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
+		<slot name="head" />
+	</head>
+	<body>
+		<slot />
+		<Sticker />
+	</body>
+</html>

@@ -1,0 +1,73 @@
+---
+// Paragraph divider from the old site: a plane glyph hopping along a dashed
+// line. It crosses in the time it takes to read the paragraph above, and the
+// second one flies home the other way.
+interface Props {
+	rev?: boolean;
+	words: number;
+}
+const { rev = false, words } = Astro.props;
+const ms = Math.round((words / 230) * 60000);
+---
+
+<div class:list={['flight', { rev }]} aria-hidden="true">
+	<span class="plane" style={`animation-duration:${ms}ms`}>✈︎</span>
+</div>
+
+<style>
+	.flight {
+		position: relative;
+		height: 1.5rem;
+		margin: 1.4rem 0;
+		overflow: hidden;
+	}
+	.flight::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 50%;
+		border-top: 1px dashed var(--faint);
+	}
+	.plane {
+		position: absolute;
+		top: 50%;
+		left: 0;
+		font-family: var(--mono);
+		font-size: 0.95rem;
+		line-height: 1;
+		color: var(--ink);
+		background: var(--paper); /* hides the dashes under the plane */
+		padding: 0 0.15ch;
+		animation: fly 12s steps(48) infinite;
+	}
+	@keyframes fly {
+		from {
+			left: 0%;
+			transform: translate(0%, -50%);
+		}
+		to {
+			left: 100%;
+			transform: translate(-100%, -50%);
+		}
+	}
+	.rev .plane {
+		animation-name: fly-rev;
+	}
+	@keyframes fly-rev {
+		from {
+			left: 100%;
+			transform: translate(-100%, -50%) scaleX(-1);
+		}
+		to {
+			left: 0%;
+			transform: translate(0%, -50%) scaleX(-1);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.plane {
+			animation: none;
+			transform: translate(0, -50%);
+		}
+	}
+</style>

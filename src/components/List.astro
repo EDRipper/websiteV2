@@ -1,0 +1,94 @@
+---
+import Doodle from './Doodle.astro';
+import type { Item } from '../data/content';
+interface Props {
+	items: Item[];
+}
+const { items } = Astro.props;
+---
+
+<ul class="list">
+	{
+		items.map((it) => (
+			<li class="row" data-row>
+				<div class="art">
+					<Doodle type={it.doodle} />
+				</div>
+				<div class="text">
+					<h3>
+						{it.href ? <a href={it.href}>{it.name}</a> : it.name}
+						{it.status && <span class="status mono">{it.status}</span>}
+						{it.href && <span class="more mono">read →</span>}
+					</h3>
+					<p>{it.blurb}</p>
+				</div>
+			</li>
+		))
+	}
+</ul>
+
+<style>
+	.list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--rule);
+	}
+	.row {
+		display: grid;
+		grid-template-columns: 64px 1fr;
+		gap: 1.5rem;
+		padding: 1.35rem 0;
+		border-bottom: 1px solid var(--rule);
+		align-items: start;
+	}
+	.art {
+		padding-top: 0.2rem;
+		transition: transform 0.5s var(--ease);
+	}
+	h3 {
+		font-family: var(--title);
+		text-transform: uppercase;
+		font-size: 1.25rem;
+		font-weight: 400;
+		letter-spacing: 0.02em;
+		line-height: 1.15;
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		column-gap: 0.65rem;
+	}
+	.status {
+		font-weight: 400;
+		text-transform: none;
+		letter-spacing: 0;
+		color: var(--muted);
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+	}
+	.status::before {
+		content: '';
+		width: 5px;
+		height: 5px;
+		border-radius: 50%;
+		border: 1px solid var(--muted);
+	}
+	.more {
+		font-weight: 400;
+	}
+	.text p {
+		margin-top: 0.3rem;
+		color: var(--muted);
+		font-size: 1.0625rem;
+		line-height: 1.5;
+	}
+	.row:global(.play) h3 a {
+		text-decoration-color: var(--ink);
+	}
+	@media (max-width: 40rem) {
+		.row {
+			gap: 1rem;
+		}
+	}
+</style>

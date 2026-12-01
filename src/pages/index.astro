@@ -1,0 +1,202 @@
+---
+import Base from '../layouts/Base.astro';
+import Photos from '../components/Photos.astro';
+import Beest from '../components/Beest.astro';
+import Flight from '../components/Flight.astro';
+import List from '../components/List.astro';
+import Footer from '../components/Footer.astro';
+import { me, story, projects, sides } from '../data/content';
+
+const words = (s: string) => s.trim().split(/\s+/).length;
+---
+
+<Base>
+	<main>
+		<header class="hero wrap">
+			<div class="top">
+				<div>
+					<h1 class="name rise">
+						<button class="say" type="button" aria-describedby="say">Euan</button> Ripper
+						<span id="say" role="tooltip" class="say-tip mono">pronounced “yoo-un”</span>
+					</h1>
+					<nav class="links mono rise" style="--i:1" aria-label="Elsewhere">
+						{me.socials.map((s) => <a href={s.url} target="_blank" rel="noopener">{s.name}</a>)}
+						<a href="/cv.pdf">CV</a>
+						<a href={`mailto:${me.email}`}>Email</a>
+					</nav>
+				</div>
+				<div class="rise" style="--i:2"><Photos /></div>
+			</div>
+
+			<p class="lede rise" style="--i:3">
+				I’m a maker from rural England, studying Mechatronics and Robotics at Loughborough.
+				At 18 I moved to America on a $50,000 Hack Club fellowship and spent a year running
+				hackathons that got teens coding for 10,000 hours. Right now I’m building
+				a strandbeest.
+			</p>
+			<p class="aside rise" style="--i:4">
+				I also can ride a unicycle, run ultramarathons, and once addressed the European Parliament.
+			</p>
+		</header>
+
+		<div class="dock rise" style="--i:6"><Beest /></div>
+
+		<section class="wrap block" aria-labelledby="h-story">
+			<h2 id="h-story" class="label">So far</h2>
+			<p>{story[0]}</p>
+			<Flight words={words(story[0])} />
+			<p>{story[1]}</p>
+			<Flight rev words={words(story[0])} />
+			<p>{story[2]}</p>
+		</section>
+
+		<section class="wrap block" aria-labelledby="h-projects">
+			<h2 id="h-projects" class="label">Projects</h2>
+			<List items={projects} />
+		</section>
+
+		<section class="wrap block" aria-labelledby="h-side">
+			<h2 id="h-side" class="label">On the side</h2>
+			<List items={sides} />
+		</section>
+	</main>
+
+	<Footer />
+</Base>
+
+<style>
+	/* The beest never loads half-hidden behind the fold: the intro stretches to
+	   fill the first screen so the lane lands on its bottom edge, and if the
+	   intro is too tall for that, the lane is pushed fully below (see script). */
+	.hero {
+		min-height: calc(100svh - var(--dock-h, 10.5rem));
+	}
+	.dock {
+		padding-top: 0.75rem;
+		padding-bottom: 0.9rem;
+	}
+	.hero {
+		padding-top: clamp(3.5rem, 11vh, 7.5rem);
+		padding-bottom: 2rem;
+	}
+	.top {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-start;
+		gap: 1.5rem;
+		margin-bottom: 2.25rem;
+	}
+	.name {
+		position: relative;
+		font-family: var(--title);
+		text-transform: uppercase;
+		font-size: clamp(2.5rem, 8vw, 3.5rem);
+		line-height: 0.95;
+		font-weight: 400;
+		letter-spacing: 0.01em;
+		padding-top: 0.6rem;
+	}
+	.say {
+		all: unset;
+		cursor: help;
+		background-image: linear-gradient(var(--faint), var(--faint));
+		background-size: 0% 1px;
+		background-position: 0 92%;
+		background-repeat: no-repeat;
+		transition: background-size 0.4s var(--ease);
+	}
+	.say:hover,
+	.say:focus-visible {
+		background-size: 100% 1px;
+	}
+	.say-tip {
+		text-transform: none;
+		position: absolute;
+		left: 0;
+		bottom: calc(100% + 0.2rem);
+		white-space: nowrap;
+		opacity: 0;
+		translate: 0 4px;
+		transition:
+			opacity 0.25s,
+			translate 0.35s var(--ease);
+		pointer-events: none;
+	}
+	.say:hover + .say-tip,
+	.say:focus-visible + .say-tip {
+		opacity: 1;
+		translate: 0 0;
+	}
+	.lede {
+		font-size: 1.3125rem;
+		line-height: 1.5;
+		font-variation-settings: 'opsz' 24;
+	}
+	.aside {
+		margin-top: 1rem;
+		color: var(--muted);
+	}
+	.links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem 1.1rem;
+		margin-top: 1rem;
+		font-size: 0.75rem;
+	}
+	.links a {
+		color: var(--ink);
+		text-decoration-color: var(--rule);
+	}
+	.links a:hover {
+		text-decoration-color: var(--ink);
+	}
+	.block {
+		padding-top: 5.5rem;
+	}
+	.block > p + p {
+		margin-top: 1rem;
+	}
+	@media (max-width: 40rem) {
+		.top {
+			margin-bottom: 2.75rem;
+		}
+		.lede {
+			font-size: 1.1875rem;
+		}
+		.block {
+			padding-top: 4.25rem;
+		}
+	}
+</style>
+
+<script>
+	import '../scripts/doodles.ts';
+
+	const hero = document.querySelector<HTMLElement>('.hero')!;
+	const dock = document.querySelector<HTMLElement>('.dock')!;
+	// Measured from the hero's own box, which never animates, so the fade-in
+	// nudge and late-loading fonts can't throw it off.
+	let lastW = 0;
+	const seat = (force = false) => {
+		if (!force && innerWidth === lastW) return; // mobile URL bars resize height; ignore those
+		lastW = innerWidth;
+		hero.style.minHeight = '';
+		document.documentElement.style.setProperty('--dock-h', `${dock.offsetHeight}px`);
+		const pad = parseFloat(getComputedStyle(dock).paddingTop);
+		const lane = dock.querySelector<HTMLElement>('.beest')!.offsetHeight; // lane + caption
+		const top = hero.getBoundingClientRect().bottom + scrollY + pad;
+		// Straddling the fold? Push it just below instead.
+		if (top < innerHeight && top + lane > innerHeight) {
+			hero.style.minHeight = `${hero.offsetHeight + (innerHeight - top) + 1}px`;
+		}
+	};
+	seat(true);
+	document.fonts.ready.then(() => seat(true));
+	addEventListener('resize', () => seat());
+	// On touch screens a tap shows how to say it, briefly.
+	const say = document.querySelector<HTMLButtonElement>('.say')!;
+	say.addEventListener('click', () => {
+		say.focus();
+		setTimeout(() => say.blur(), 2200);
+	});
+</script>

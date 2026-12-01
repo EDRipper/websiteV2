@@ -1,0 +1,498 @@
+---
+// A Hack Club sticker stuck to the page. Hover and its corner lifts a little
+// toward you; press and it peels: the corner curls round a cylinder, then the
+// lift sweeps across until it's up in your hand. Carry it anywhere on the page
+// (it scrolls for you near the edges) and let go to stick it down. Every page
+// has one, and each page remembers where you left it.
+// The curl is the vertex shader from github.com/EDRipper/sticker-demo-thing,
+// ported from three.js to raw WebGL so the page doesn't load a 3D library.
+---
+
+<canvas class="sticker-gl" aria-hidden="true"></canvas>
+<div class="sticker-hit" role="img" aria-label="A Hack Club sticker. Press and drag to peel it off and stick it somewhere else."></div>
+<div class="sticker-hint" aria-hidden="true">
+	<span>drag me</span>
+	<svg viewBox="0 0 40 46" width="40" height="46"><path d="M31 3 C34 16 29 29 19 36 C14 39.5 10 41 5 42 M5 42 L14 44 M5 42 L10 34" /></svg>
+</div>
+<noscript><img class="sticker-fallback" src="/img/sticker.png" alt="" /></noscript>
+
+<style>
+	.sticker-gl {
+		position: absolute;
+		left: 0;
+		top: 0;
+		z-index: 20;
+		pointer-events: none;
+		visibility: hidden;
+	}
+	.sticker-hit {
+		position: absolute;
+		left: 0;
+		top: 0;
+		z-index: 21;
+		touch-action: none;
+		cursor: grab;
+		border-radius: 18%; /* corners stay grabbable: that's where people peel from */
+	}
+	.sticker-hit:active {
+		cursor: grabbing;
+	}
+	/* "drag me", scrawled next to it: desktop only, until you've picked it up once */
+	.sticker-hint {
+		position: absolute;
+		left: 0;
+		top: 0;
+		z-index: 19;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		pointer-events: none;
+		color: var(--ink);
+		opacity: 0;
+		transition: opacity 0.5s var(--ease);
+	}
+	.sticker-hint.on {
+		opacity: 0.85;
+		transition-delay: 1.4s;
+	}
+	.sticker-hint span {
+		font-family: 'Reenie Beanie', 'Bradley Hand', cursive;
+		font-size: 2rem;
+		line-height: 1;
+		rotate: -14deg;
+		margin-left: 1.6rem;
+		white-space: nowrap;
+	}
+	.sticker-hint svg {
+		margin-top: -0.1rem;
+		margin-left: 3.1rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 3;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.sticker-fallback {
+		display: none;
+	}
+</style>
+
+<script>
+	const KEY = `sticker:${location.pathname.replace(/\/$/, '') || '/'}`;
+	const canvas = document.querySelector<HTMLCanvasElement>('.sticker-gl')!;
+	const hit = document.querySelector<HTMLElement>('.sticker-hit')!;
+	const hint = document.querySelector<HTMLElement>('.sticker-hint')!;
+	const HINT_KEY = 'sticker:dragged';
+	const desktop = matchMedia('(hover: hover) and (pointer: fine)');
+	const gl = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: true, alpha: true });
+
+	const SIZE = () => (innerWidth < 640 ? 58 : 74); // sticker edge, CSS px
+	const ROOM = 2.6; // canvas is this many stickers wide, for the curl to swing into
+
+	if (gl) {
+		// ── Shaders (from the peel demo) ─────────────────────────────────────────
+		const VERT = `
+			attribute vec2 aPos;
+			attribute vec2 aUv;
+			uniform float uCurl, uSpread, uRadius, uPlaneHalf, uTargetZ, uThickness, uRot, uScale, uHalf;
+			uniform vec2 uHingeDir;
+			varying vec2 vUv;
+			varying float vSide;
+			varying vec3 vN;
+			void main() {
+				vUv = aUv;
+				vec3 p = vec3(aPos, 0.0);
+				vec3 n = vec3(0.0, 0.0, 1.0);
+
+				// phase 1: everything past the hinge wraps round a cylinder
+				float hingeX = mix(uPlaneHalf, -uPlaneHalf, uCurl);
+				float along = dot(p.xy, uHingeDir) - hingeX;
+				float isWrapped = step(0.0, along);
+				if (along > 0.0) {
+					float theta = along / uRadius;
+					float newAlong = hingeX + uRadius * sin(theta);
+					float newZ = uRadius - uRadius * cos(theta);
+					vec2 perp = p.xy - dot(p.xy, uHingeDir) * uHingeDir;
+					p = vec3(perp + newAlong * uHingeDir, newZ);
+					n = vec3(-sin(theta) * uHingeDir, cos(theta));
+				}
+
+				// phase 2: the lift sweeps from the peeled corner to the far one
+				float uAlong = (dot(aPos, uHingeDir) / uPlaneHalf + 1.0) * 0.5;
+				float blendStart = (1.0 - uAlong) * 0.6;
+				float blend = smoothstep(blendStart, blendStart + 0.4, uSpread);
+				vec3 flatP = vec3(aPos, uTargetZ);
+				vec3 unwrappedP = mix(p, flatP, blend);
+				vec3 wrappedP = p + vec3(0.0, 0.0, blend * uTargetZ);
+				p = mix(unwrappedP, wrappedP, isWrapped);
+
+				vSide = n.z > 0.0 ? 1.0 : -1.0;
+				p -= n * uThickness;
+
+				// place it: scale, then the sticker's own rotation
+				float c = cos(uRot), s = sin(uRot);
+				mat2 R = mat2(c, s, -s, c);
+				p.xy = R * (p.xy * uScale);
+				p.z *= uScale;
+				vN = vec3(R * n.xy, n.z);
+
+				// fake 3/4 view, so lifting reads as lifting
+				p.y += p.z * 0.45;
+				gl_Position = vec4(p.xy / uHalf, -p.z / (uHalf * 4.0), 1.0);
+			}`;
+		const FRONT = `
+			precision mediump float;
+			uniform sampler2D uMap;
+			uniform vec3 uLight;
+			varying vec2 vUv;
+			varying float vSide;
+			varying vec3 vN;
+			void main() {
+				if (vSide < 0.0) discard;
+				vec4 t = texture2D(uMap, vUv);
+				if (t.a < 0.01) discard;
+				float ndl = clamp(dot(normalize(vN), normalize(uLight)), 0.0, 1.0);
+				gl_FragColor = vec4(t.rgb * (0.45 + 0.65 * ndl), t.a);
+			}`;
+		const BACK = `
+			precision mediump float;
+			uniform sampler2D uMap;
+			uniform vec3 uLight;
+			varying vec2 vUv;
+			varying vec3 vN;
+			void main() {
+				float a = texture2D(uMap, vUv).a;
+				if (a < 0.01) discard;
+				float ndl = clamp(dot(-normalize(vN), normalize(uLight)), 0.0, 1.0);
+				gl_FragColor = vec4(vec3(0.86) * (0.5 + 0.45 * ndl) * a, a);
+			}`;
+
+		const compile = (type: number, src: string) => {
+			const sh = gl.createShader(type)!;
+			gl.shaderSource(sh, src);
+			gl.compileShader(sh);
+			if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) || 'shader');
+			return sh;
+		};
+		const program = (frag: string) => {
+			const pr = gl.createProgram()!;
+			gl.attachShader(pr, compile(gl.VERTEX_SHADER, VERT));
+			gl.attachShader(pr, compile(gl.FRAGMENT_SHADER, frag));
+			gl.linkProgram(pr);
+			return pr;
+		};
+		const progs = [program(BACK), program(FRONT)]; // back first, a hair behind
+
+		// ── A finely tessellated square, so the curl is smooth ───────────────────
+		const SEG = 64;
+		const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+		for (let j = 0; j <= SEG; j++)
+			for (let i = 0; i <= SEG; i++) {
+				pos.push(i / SEG - 0.5, j / SEG - 0.5);
+				uv.push(i / SEG, j / SEG);
+			}
+		for (let j = 0; j < SEG; j++)
+			for (let i = 0; i < SEG; i++) {
+				const a = j * (SEG + 1) + i, b = a + 1, c = a + SEG + 1, d = c + 1;
+				idx.push(a, b, c, b, d, c);
+			}
+		const posBuf = gl.createBuffer(), uvBuf = gl.createBuffer(), idxBuf = gl.createBuffer();
+		const unit = new Float32Array(pos);
+		gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+		gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
+		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+
+		const tex = gl.createTexture();
+		const img = new Image();
+		img.src = '/img/sticker.png';
+
+		// ── State ─────────────────────────────────────────────────────────────────
+		let S = SIZE();
+		let c = { x: 0, y: 0 }; // sticker centre, document px
+		let target = { x: 0, y: 0 };
+		let rot = -0.14; // radians, anticlockwise
+		// Unit vector toward the corner being peeled; planeHalf is how far that corner
+		// sits from the centre along it. Both must agree or a corner reads as curled at rest.
+		let hinge = { x: Math.SQRT1_2, y: -Math.SQRT1_2 };
+		let planeHalf = S * Math.SQRT1_2;
+		let curl = 0, spread = 0;
+		type Anim = { from: number; to: number; start: number; dur: number };
+		const curlA: Anim = { from: 0, to: 0, start: -1, dur: 1 };
+		const spreadA: Anim = { from: 0, to: 0, start: -1, dur: 1 };
+		// Curl radius, as a fraction of the sticker's diagonal. The peel uses the demo's
+		// 0.22; the hover uses a tight fold, like lifting a corner with a fingernail.
+		const PEEL_R = 0.22, NAIL_R = 0.07;
+		let radius = PEEL_R;
+		const radiusA: Anim = { from: 0, to: 0, start: -1, dur: 1 };
+		let phase: 'idle' | 'picking-up' | 'held' | 'putting-down' = 'idle';
+		let client = { x: 0, y: 0 }, grab = { x: 0, y: 0 };
+		const pointer = () => ({ x: client.x + scrollX, y: client.y + scrollY });
+		let raf = 0;
+
+		const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+		const smooth = (x: number, a: number, b: number) => {
+			const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+			return t * t * (3 - 2 * t);
+		};
+		const animate = (a: Anim, from: number, to: number, dur: number, delay = 0) => {
+			Object.assign(a, { from, to, dur, start: Math.abs(from - to) < 5e-4 ? -1 : performance.now() + delay });
+		};
+		const step = (a: Anim, now: number, v: number) => {
+			if (a.start < 0 || now < a.start) return v;
+			const t = Math.min(1, (now - a.start) / a.dur);
+			if (t >= 1) a.start = -1;
+			return a.from + (a.to - a.from) * ease(t);
+		};
+		// The little squash when it's slapped down.
+		let slap = 0;
+		const slapA: Anim = { from: 0, to: 0, start: -1, dur: 1 };
+		const idle = () => curlA.start < 0 && spreadA.start < 0 && radiusA.start < 0 && slapA.start < 0;
+
+		// ── Where it lives: relative to the text column, so resizing keeps it put ─
+		const wrap = () => document.querySelector('.wrap')!.getBoundingClientRect();
+		const col = () => wrap().left + scrollX;
+		// Room in the right margin for the sticker plus its "drag me" note?
+		const roomy = () => desktop.matches && innerWidth - wrap().right > S * 2.6 + 150;
+		const home = () => {
+			// Home page on a desktop: out in the right margin beside the intro, where
+			// it's obviously a thing to pick up. Phones: pinning the photo card's
+			// corner. Other pages: in the top margin.
+			const aside = document.querySelector('.hero .aside');
+			if (aside && roomy()) {
+				const a = aside.getBoundingClientRect();
+				const gap = Math.min(220, (innerWidth - wrap().right) * 0.42);
+				return { dx: wrap().width + gap, y: a.top + scrollY + S * 0.35, rot: 0.08 };
+			}
+			const pile = document.querySelector('.pile');
+			if (pile) {
+				const r = pile.getBoundingClientRect();
+				return { dx: r.left + scrollX - col() + S * 0.08, y: r.top + scrollY + S * 0.06, rot: -0.22 };
+			}
+			return { dx: wrap().width - S * 0.55, y: wrap().top + scrollY + S * 0.9, rot: 0.1 };
+		};
+		const load = () => {
+			try {
+				return JSON.parse(localStorage.getItem(KEY) || 'null');
+			} catch {
+				return null;
+			}
+		};
+		const place = () => {
+			if (phase !== 'idle') return;
+			S = SIZE();
+			planeHalf = (S / 2) * (Math.abs(hinge.x) + Math.abs(hinge.y));
+			const saved = load();
+			const p = saved ?? home();
+			c = { x: col() + p.dx, y: p.y };
+			target = { ...c };
+			rot = p.rot;
+			layout();
+			draw();
+			// The note only makes sense where it's draggable with a mouse and still at home.
+			let dragged = false;
+			try {
+				dragged = !!localStorage.getItem(HINT_KEY);
+			} catch {}
+			const show = !saved && !dragged && roomy() && !!document.querySelector('.hero .aside');
+			if (show) hint.style.translate = `${c.x - S * 0.06}px ${c.y - S * 0.5 - 78}px`;
+			hint.classList.toggle('on', show);
+		};
+
+		const layout = () => {
+			const C = S * ROOM, dpr = Math.min(2, devicePixelRatio || 1);
+			if (canvas.width !== Math.round(C * dpr)) {
+				canvas.width = canvas.height = Math.round(C * dpr);
+				canvas.style.width = canvas.style.height = `${C}px`;
+			}
+			canvas.style.translate = `${c.x - C / 2}px ${c.y - C / 2}px`;
+			hit.style.width = hit.style.height = `${S}px`;
+			hit.style.translate = `${c.x - S / 2}px ${c.y - S / 2}px`;
+			hit.style.rotate = `${-rot}rad`;
+		};
+
+		const draw = () => {
+			if (!img.complete || !img.naturalWidth) return;
+			const C = S * ROOM;
+			const lift = smooth(spread, 0.05, 0.95);
+			const scale = 1 + lift * 0.06 - slap * 0.045;
+			gl.viewport(0, 0, canvas.width, canvas.height);
+			gl.clearColor(0, 0, 0, 0);
+			gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+			gl.enable(gl.DEPTH_TEST);
+			gl.enable(gl.BLEND);
+			gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+			const scaled = unit.map((v) => v * S);
+			gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+			gl.bufferData(gl.ARRAY_BUFFER, scaled, gl.DYNAMIC_DRAW);
+			progs.forEach((pr, i) => {
+				gl.useProgram(pr);
+				const loc = (n: string) => gl.getUniformLocation(pr, n);
+				gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+				const aPos = gl.getAttribLocation(pr, 'aPos');
+				gl.enableVertexAttribArray(aPos);
+				gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+				gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+				const aUv = gl.getAttribLocation(pr, 'aUv');
+				gl.enableVertexAttribArray(aUv);
+				gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, 0, 0);
+				gl.uniform1f(loc('uCurl'), curl);
+				gl.uniform1f(loc('uSpread'), spread);
+				gl.uniform1f(loc('uRadius'), Math.hypot(S, S) * radius);
+				gl.uniform1f(loc('uPlaneHalf'), planeHalf);
+				gl.uniform1f(loc('uTargetZ'), S * 0.4);
+				gl.uniform1f(loc('uThickness'), i === 0 ? S * 0.025 : 0);
+				gl.uniform1f(loc('uRot'), rot);
+				gl.uniform1f(loc('uScale'), scale);
+				gl.uniform1f(loc('uHalf'), C / 2);
+				gl.uniform2f(loc('uHingeDir'), hinge.x, hinge.y);
+				gl.uniform3f(loc('uLight'), 0.25, 0.55, 1.0);
+				gl.uniform1i(loc('uMap'), 0);
+				gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
+			});
+			// A soft shadow that grows as it comes off the page.
+			canvas.style.filter = `drop-shadow(0 ${1 + lift * 9}px ${1 + lift * 8}px rgb(0 0 0 / ${0.2 - lift * 0.06}))`;
+		};
+
+		const tick = () => {
+			const now = performance.now();
+			curl = step(curlA, now, curl);
+			radius = step(radiusA, now, radius);
+			spread = step(spreadA, now, spread);
+			slap = step(slapA, now, slap);
+			if (phase === 'picking-up' && idle()) {
+				phase = 'held';
+			} else if (phase === 'putting-down' && spread < 0.02 && slapA.start < 0 && slap === 0 && !landed) {
+				// Contact: a quick squash as it hits the page.
+				landed = true;
+				slap = 1;
+				animate(slapA, 1, 0, 260);
+			} else if (phase === 'putting-down' && idle()) {
+				phase = 'idle';
+				try {
+					localStorage.setItem(KEY, JSON.stringify({ dx: c.x - col(), y: c.y, rot }));
+				} catch {}
+			}
+			// It's in your hand from the moment you press: it follows you while it peels.
+			if (phase === 'picking-up' || phase === 'held') {
+				// Near the top or bottom of the window, the page scrolls to meet you.
+				const EDGE = 72;
+				const over = client.y < EDGE ? client.y - EDGE : client.y > innerHeight - EDGE ? client.y - (innerHeight - EDGE) : 0;
+				if (over) scrollBy(0, (over / EDGE) * 16);
+				const p = pointer();
+				const docW = document.documentElement.scrollWidth, docH = document.documentElement.scrollHeight;
+				target = {
+					x: Math.max(S / 2, Math.min(docW - S / 2, p.x + grab.x)),
+					y: Math.max(S / 2, Math.min(docH - S / 2, p.y + grab.y))
+				};
+				c.x += (target.x - c.x) * 0.35;
+				c.y += (target.y - c.y) * 0.35;
+			} else if (phase === 'putting-down') {
+				// Let go mid-flick and it still lands under your hand, not where it lagged to.
+				c.x += (target.x - c.x) * 0.45;
+				c.y += (target.y - c.y) * 0.45;
+			}
+			layout();
+			draw();
+			raf = phase === 'idle' && idle() ? 0 : requestAnimationFrame(tick);
+		};
+		const run = () => {
+			if (!raf) raf = requestAnimationFrame(tick);
+		};
+
+		// Page px → the sticker's own unrotated frame (y up, origin at its centre).
+		const local = (x: number, y: number) => {
+			const dx = x - c.x, dy = -(y - c.y);
+			const co = Math.cos(-rot), si = Math.sin(-rot);
+			return { x: dx * co - dy * si, y: dx * si + dy * co };
+		};
+
+		const pickUp = (x: number, y: number) => {
+			// Keep the hover's corner if it's already lifting, so nothing jumps.
+			if (curl < 0.01) aim(x, y);
+			phase = 'picking-up';
+			const p = pointer();
+			grab = { x: c.x - p.x, y: c.y - p.y };
+			animate(curlA, curl, 0.62, 520);
+			animate(radiusA, radius, PEEL_R, 360);
+			animate(spreadA, spread, 1, 760, 140);
+			run();
+		};
+		let landed = false;
+		const putDown = () => {
+			phase = 'putting-down';
+			landed = false;
+			animate(spreadA, spread, 0, 440);
+			animate(curlA, curl, 0, 380, 120);
+			animate(radiusA, radius, PEEL_R, 200);
+			run();
+		};
+
+		// Hover: the corner nearest your cursor lifts a touch. That's the only hint.
+		const aim = (x: number, y: number) => {
+			const l = local(x, y);
+			const len = Math.hypot(l.x, l.y);
+			hinge = len > 0.5 ? { x: l.x / len, y: l.y / len } : { x: Math.SQRT1_2, y: -Math.SQRT1_2 };
+			planeHalf = (S / 2) * (Math.abs(hinge.x) + Math.abs(hinge.y));
+		};
+		hit.addEventListener('pointerenter', (e) => {
+			if (phase !== 'idle' || e.pointerType === 'touch') return;
+			aim(e.pageX, e.pageY);
+			if (curl < 0.01) radius = NAIL_R;
+			animate(curlA, curl, 0.27, 320);
+			run();
+		});
+		hit.addEventListener('pointerleave', () => {
+			if (phase !== 'idle') return;
+			animate(curlA, curl, 0, 380);
+			run();
+		});
+		hit.addEventListener('pointerdown', (e) => {
+			// You can grab it again while it's still settling.
+			if (phase !== 'idle' && phase !== 'putting-down') return;
+			e.preventDefault();
+			hit.setPointerCapture(e.pointerId);
+			if (hint.classList.contains('on')) {
+				hint.style.transitionDelay = '0s';
+				hint.classList.remove('on');
+				try {
+					localStorage.setItem(HINT_KEY, '1');
+				} catch {}
+			}
+			client = { x: e.clientX, y: e.clientY };
+			pickUp(e.pageX, e.pageY);
+		});
+		hit.addEventListener('pointermove', (e) => {
+			client = { x: e.clientX, y: e.clientY };
+		});
+		// Let go and it goes down right where it is.
+		const release = () => {
+			if (phase === 'held' || phase === 'picking-up') putDown();
+		};
+		hit.addEventListener('pointerup', release);
+		hit.addEventListener('pointercancel', release);
+		hit.addEventListener('dblclick', () => {
+			try {
+				localStorage.removeItem(KEY);
+			} catch {}
+			place();
+		});
+
+		img.onload = () => {
+			gl.bindTexture(gl.TEXTURE_2D, tex);
+			gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+			gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+			gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+			gl.generateMipmap(gl.TEXTURE_2D);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+			canvas.style.visibility = 'visible';
+			place();
+		};
+		addEventListener('resize', place);
+		document.fonts.ready.then(place);
+	} else {
+		hit.remove();
+		canvas.remove();
+	}
+</script>

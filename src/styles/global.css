@@ -1,0 +1,145 @@
+/* Paper and ink, plus one accent. The accent is used for exactly one thing:
+   wherever a drawing has "me" in it (the plane, the foot, the walker, the seat),
+   that dot is red. */
+/* UDC Working Man Sans (licensed), titles only. A caps subset: see
+   tools/subset-title-font.py. */
+@font-face {
+	font-family: 'Working Man Sans';
+	src: url('/fonts/wm.woff2') format('woff2');
+	font-display: swap;
+}
+
+:root {
+	--paper: #f7f6f2;
+	--ink: #1b1a18;
+	--muted: #6f6d67;
+	--faint: #b3b0a7;
+	--rule: #e3e0d7;
+	--accent: #e2482c;
+	--serif: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
+	--title: 'Working Man Sans', 'Arial Narrow', sans-serif;
+	--mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+	--col: 36rem;
+	--ease: cubic-bezier(0.22, 1, 0.36, 1);
+	color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--paper: #131312;
+		--ink: #ebe9e3;
+		--muted: #97948c;
+		--faint: #5a5852;
+		--rule: #282724;
+		--accent: #ff6448;
+		color-scheme: dark;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+html {
+	-webkit-text-size-adjust: 100%;
+	text-rendering: optimizeLegibility;
+	-webkit-font-smoothing: antialiased;
+}
+body {
+	margin: 0;
+	background: var(--paper);
+	color: var(--ink);
+	font-family: var(--serif);
+	font-size: 1.1875rem;
+	line-height: 1.55;
+	font-optical-sizing: auto;
+	overflow-x: clip;
+}
+::selection {
+	background: var(--accent);
+	color: var(--paper);
+}
+img {
+	display: block;
+	max-width: 100%;
+}
+p {
+	margin: 0;
+	text-wrap: pretty;
+}
+h1,
+h2,
+h3 {
+	margin: 0;
+	font-weight: inherit;
+	text-wrap: balance;
+}
+
+/* Links: a hairline underline that thickens and darkens on hover. */
+a {
+	color: inherit;
+	text-decoration-line: underline;
+	text-decoration-color: var(--faint);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.2em;
+	transition: text-decoration-color 0.2s, text-decoration-thickness 0.2s;
+}
+a:hover {
+	text-decoration-color: var(--ink);
+	text-decoration-thickness: 1.5px;
+}
+:focus-visible {
+	outline: 1.5px solid var(--accent);
+	outline-offset: 3px;
+	border-radius: 2px;
+}
+
+.wrap {
+	width: min(var(--col), 100% - 2.5rem);
+	margin-inline: auto;
+}
+.mono {
+	font-family: var(--mono);
+	font-size: 0.6875rem;
+	letter-spacing: 0.02em;
+	color: var(--muted);
+}
+.label {
+	font-family: var(--title);
+	font-weight: 400;
+	text-transform: uppercase;
+	font-size: 1.125rem;
+	letter-spacing: 0.02em;
+	color: var(--ink);
+	margin-bottom: 1.25rem;
+}
+.sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+/* Entrance: things settle into place once, quickly. */
+.rise {
+	animation: rise 0.7s var(--ease) both;
+	animation-delay: calc(var(--i, 0) * 70ms + 60ms);
+}
+@keyframes rise {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.001ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.001ms !important;
+	}
+}
