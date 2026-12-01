@@ -2,7 +2,7 @@
 // One small line drawing per project, drawn still. A few move, and only on
 // hover (see scripts/doodles.ts): the strandbeest leg (a real Jansen linkage,
 // solved live), the Turing patterns (a real reaction-diffusion sim), the
-// windmill's sails, and the plane hitting turbulence. The red dot is always "me".
+// windmill's sails, the plane flying past clouds. The red dot is always "me".
 import type { Doodle } from '../data/content';
 interface Props {
 	type: Doodle;
@@ -89,12 +89,8 @@ const seats: { x: number; y: number; me: boolean }[] = [];
 
 			{type === 'flight' && (
 				<>
-					<path d="M3 9 q1 -2.6 3.8 -2 q1.6 -2.4 4.4 -0.8 q2.8 -0.2 3 2.8 Z" class="faint" />
-					<g class="wind">
-						<path d="M62 6.5 H50 q-3 0 -3 -2.4 q0 -2.2 2.3 -2" pathLength="40" />
-						<path d="M63 30.5 H47" pathLength="40" />
-						<path d="M60 39.5 H45 q-3 0 -3 2.3 q0 2.1 2.2 1.9" pathLength="40" />
-					</g>
+					<g class="cloud"><path d="M3 9 q1 -2.6 3.8 -2 q1.6 -2.4 4.4 -0.8 q2.8 -0.2 3 2.8 Z" class="faint" /></g>
+					<g class="cloud"><path d="M44 39 q1.2 -3 4.4 -2.3 q1.8 -2.8 5 -0.9 q3.2 -0.2 3.4 3.2 Z" class="faint" /></g>
 					<g class="plane">
 						<g transform="rotate(-12 34 22)">
 							<path d="M19.4 20.2 L14.6 13.6 C14.2 13.1 13.4 13.3 13.5 14 L15.8 20.4 M19.4 23.8 L14.6 30.4 C14.2 30.9 13.4 30.7 13.5 30 L15.8 23.6" class="paper" />
@@ -263,13 +259,6 @@ const seats: { x: number; y: number; me: boolean }[] = [];
 		font: 6px var(--mono);
 		fill: var(--muted);
 		stroke: none;
-	}
-	.doodle :global(.wind) {
-		stroke: var(--muted);
-		stroke-width: 0.9;
-		stroke-dasharray: 9 31;
-		stroke-dashoffset: 0;
-		opacity: 0;
 	}
 	.turing {
 		color: var(--ink);

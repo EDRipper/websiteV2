@@ -8,15 +8,26 @@
 // ported from three.js to raw WebGL so the page doesn't load a 3D library.
 ---
 
-<canvas class="sticker-gl" aria-hidden="true"></canvas>
-<div class="sticker-hit" role="img" aria-label="A Hack Club sticker. Press and drag to peel it off and stick it somewhere else."></div>
-<div class="sticker-hint" aria-hidden="true">
-	<span>drag me</span>
-	<svg viewBox="0 0 40 46" width="40" height="46"><path d="M31 3 C34 16 29 29 19 36 C14 39.5 10 41 5 42 M5 42 L14 44 M5 42 L10 34" /></svg>
+<div class="sticker-layer">
+	<canvas class="sticker-gl" aria-hidden="true"></canvas>
+	<div class="sticker-hit" role="img" aria-label="A Hack Club sticker. Press and drag to peel it off and stick it somewhere else."></div>
+	<div class="sticker-hint" aria-hidden="true">
+		<span>drag me</span>
+		<svg viewBox="0 0 40 46" width="40" height="46"><path d="M31 3 C34 16 29 29 19 36 C14 39.5 10 41 5 42 M5 42 L14 44 M5 42 L10 34" /></svg>
+	</div>
 </div>
 <noscript><img class="sticker-fallback" src="/img/sticker.png" alt="" /></noscript>
 
 <style>
+	/* A page-sized layer that clips at the edges, so the peel canvas (wider than
+	   the sticker, for the curl to swing into) can never make the page scroll sideways. */
+	.sticker-layer {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		pointer-events: none;
+		z-index: 20;
+	}
 	.sticker-gl {
 		position: absolute;
 		left: 0;
@@ -30,6 +41,7 @@
 		left: 0;
 		top: 0;
 		z-index: 21;
+		pointer-events: auto;
 		touch-action: none;
 		cursor: grab;
 		border-radius: 18%; /* corners stay grabbable: that's where people peel from */

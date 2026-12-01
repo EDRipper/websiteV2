@@ -3,11 +3,15 @@
 // of the CAD render (120 frames, mirrored so it walks the way you read). How far
 // it moves is driven by the video's own clock and matches how far a planted foot
 // sweeps, so its feet never skate, even if a frame drops.
+interface Props {
+	caption?: string;
+}
+const { caption = 'The strandbeest I’m building.' } = Astro.props;
 ---
 
 <figure class="beest">
 	<canvas class="lane" role="img" aria-label="Animation of the strandbeest I'm building, walking across the page"></canvas>
-	<figcaption class="wrap mono">The strandbeest I’m building.</figcaption>
+	<figcaption class="wrap mono">{caption}</figcaption>
 </figure>
 
 <style>

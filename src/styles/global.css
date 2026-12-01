@@ -46,6 +46,7 @@ html {
 	-webkit-font-smoothing: antialiased;
 }
 body {
+	position: relative; /* the sticker layer covers exactly the page */
 	margin: 0;
 	background: var(--paper);
 	color: var(--ink);

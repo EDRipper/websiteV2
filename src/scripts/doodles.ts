@@ -196,47 +196,38 @@ function windmill(svg: SVGSVGElement): Player {
 	};
 }
 
-// Fellowship: the plane I flew out on. Hover and it hits turbulence: bumps and
-// wobbles from a few out-of-step waves plus the odd sudden drop, easing in and
-// settling back to level flight when you leave. Never loops the same way twice.
+// Fellowship: the plane I flew out on. Hover and it flies: the clouds slide past
+// behind it (the near one faster) and it shakes a little in the air. Leave and
+// the clouds drift to a stop where they are, and it steadies.
 function flight(svg: SVGSVGElement): Player {
 	const plane = svg.querySelector<SVGGElement>('.plane')!;
-	const wind = svg.querySelector<SVGGElement>('.wind')!;
-	const gusts = [...wind.querySelectorAll<SVGPathElement>('path')];
-	const lag = [0, 13, 24]; // so the gusts don't arrive in step
-	let k = 0, target = 0, t = 0, drop = 0, nextDrop = 0.5, last = 0, raf = 0;
+	const clouds = [...svg.querySelectorAll<SVGGElement>('.cloud')];
+	const home = [8.5, 50.5], speed = [6, 10];
+	const travel = [0, 0];
+	let k = 0, target = 0, t = 0, last = 0, raf = 0;
 	const tick = (now: number) => {
 		const dt = Math.min(0.05, (now - last) / 1000);
 		last = now;
 		t += dt;
-		k += (target - k) * (1 - Math.exp(-dt * (target ? 3 : 2)));
-		nextDrop -= dt;
-		if (target && nextDrop <= 0) {
-			drop = 1.6 + Math.random() * 1.6; // a pocket of air: down fast...
-			nextDrop = 0.5 + Math.random() * 1.1;
-		}
-		drop *= Math.exp(-dt * 5); // ...then it claws back up
-		const y = k * (1.1 * Math.sin(t * 7.3) + 0.7 * Math.sin(t * 12.9 + 1.3) + 0.4 * Math.sin(t * 23 + 0.4)) + drop * k;
-		const a = k * (2.4 * Math.sin(t * 5.1 + 0.5) + 1.3 * Math.sin(t * 11.3) + 0.6 * Math.sin(t * 19.7 + 2));
-		const x = k * 0.7 * Math.sin(t * 3.1);
-		plane.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${a.toFixed(2)} 34 21)`);
-		// Wind streaming past, faster in a gust (when it drops).
-		wind.style.opacity = (k * 0.9).toFixed(3);
-		const run = t * (38 + drop * 14);
-		gusts.forEach((g, i) => (g.style.strokeDashoffset = (-(run + lag[i]) % 40).toFixed(2)));
+		k += (target - k) * (1 - Math.exp(-dt * (target ? 2.5 : 1.8)));
+		clouds.forEach((c, i) => {
+			travel[i] += dt * speed[i] * k;
+			// slide left, wrap round off the edges, fading in and out
+			const cx = ((((home[i] - travel[i] + 10) % 84) + 84) % 84) - 10;
+			const fade = Math.min(1, (cx + 10) / 14, (74 - cx) / 14);
+			c.setAttribute('transform', `translate(${(cx - home[i]).toFixed(2)} 0)`);
+			c.setAttribute('opacity', Math.max(0, fade).toFixed(3));
+		});
+		const y = k * (0.45 * Math.sin(t * 6.1) + 0.25 * Math.sin(t * 13.3 + 1.1));
+		const a = k * (0.8 * Math.sin(t * 4.7 + 0.4) + 0.4 * Math.sin(t * 11.9));
+		plane.setAttribute('transform', `translate(0 ${y.toFixed(2)}) rotate(${a.toFixed(2)} 34 22)`);
 		raf = target || k > 0.01 ? requestAnimationFrame(tick) : 0;
-		if (!raf) {
-			plane.removeAttribute('transform');
-			wind.style.opacity = '0';
-		}
+		if (!raf) plane.removeAttribute('transform');
 	};
 	const go = () => {
 		if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
 	};
-	return {
-		play() { target = 1; go(); },
-		stop() { target = 0; go(); }
-	};
+	return { play() { target = 1; go(); }, stop() { target = 0; go(); } };
 }
 
 // A loop that, when asked to stop, plays out to the end of its cycle first, so
