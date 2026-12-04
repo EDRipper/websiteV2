@@ -32,8 +32,8 @@ const canonical = new URL(Astro.url.pathname, SITE).href;
 				<meta name="theme-color" content={themeColor} />
 			) : (
 				<>
+					<meta name="theme-color" content="#131312" />
 					<meta name="theme-color" content="#f7f6f2" media="(prefers-color-scheme: light)" />
-					<meta name="theme-color" content="#131312" media="(prefers-color-scheme: dark)" />
 				</>
 			)
 		}

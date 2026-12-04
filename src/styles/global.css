@@ -10,28 +10,28 @@
 }
 
 :root {
-	--paper: #f7f6f2;
-	--ink: #1b1a18;
-	--muted: #6f6d67;
-	--faint: #b3b0a7;
-	--rule: #e3e0d7;
-	--accent: #e2482c;
+	--paper: #131312;
+	--ink: #ebe9e3;
+	--muted: #97948c;
+	--faint: #5a5852;
+	--rule: #282724;
+	--accent: #ff6448;
 	--serif: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
 	--title: 'Working Man Sans', 'Arial Narrow', sans-serif;
 	--mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
 	--col: 36rem;
 	--ease: cubic-bezier(0.22, 1, 0.36, 1);
-	color-scheme: light;
+	color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) {
+@media (prefers-color-scheme: light) {
 	:root {
-		--paper: #131312;
-		--ink: #ebe9e3;
-		--muted: #97948c;
-		--faint: #5a5852;
-		--rule: #282724;
-		--accent: #ff6448;
-		color-scheme: dark;
+		--paper: #f7f6f2;
+		--ink: #1b1a18;
+		--muted: #6f6d67;
+		--faint: #b3b0a7;
+		--rule: #e3e0d7;
+		--accent: #e2482c;
+		color-scheme: light;
 	}
 }
 

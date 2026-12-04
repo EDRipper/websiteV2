@@ -50,7 +50,7 @@ const { caption = 'The strandbeest I’m building.' } = Astro.props;
 	const canvas = fig.querySelector<HTMLCanvasElement>('.lane')!;
 	const ctx = canvas.getContext('2d')!;
 	const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-	const dark = matchMedia('(prefers-color-scheme: dark)');
+	const light = matchMedia('(prefers-color-scheme: light)');
 
 	// Light mode gets the white-background render multiplied onto the paper;
 	// dark mode gets a black-keyed one screened onto it. Either way the
@@ -85,7 +85,7 @@ const { caption = 'The strandbeest I’m building.' } = Astro.props;
 		ctx.fillStyle = paper;
 		ctx.fillRect(0, 0, W, H);
 		if (video.readyState < 2) return;
-		ctx.globalCompositeOperation = dark.matches ? 'screen' : 'multiply';
+		ctx.globalCompositeOperation = light.matches ? 'multiply' : 'screen';
 		for (const ox of [0, -(W + dw)]) {
 			const px = x + ox;
 			if (px > -dw && px < W) ctx.drawImage(video, px, H - dh, dw, dh);
@@ -124,7 +124,7 @@ const { caption = 'The strandbeest I’m building.' } = Astro.props;
 
 	// Fetch after first paint, and only the version for the current scheme.
 	const load = () => {
-		video.src = `/img/beest-walk-${dark.matches ? 'black' : 'white'}.mp4`;
+		video.src = `/img/beest-walk-${light.matches ? 'white' : 'black'}.mp4`;
 		lastT = -1;
 		video.addEventListener('loadeddata', () => {
 			if (reduce) video.currentTime = 1.3;
@@ -133,7 +133,7 @@ const { caption = 'The strandbeest I’m building.' } = Astro.props;
 		}, { once: true });
 		if (reduce) video.addEventListener('seeked', draw);
 	};
-	dark.addEventListener('change', () => {
+	light.addEventListener('change', () => {
 		fit();
 		load();
 	});
