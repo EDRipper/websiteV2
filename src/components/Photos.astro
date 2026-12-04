@@ -33,16 +33,15 @@ const scrawl = [-2, 1, 1.5, -1, 2.5, -1.5, 2, -2.5]; // the pen is never quite l
 <style>
 	.pile {
 		--grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-		--print: #fdfcf8;
+		--print: #e9e6de;
 		--pen: #2b2a33;
 		position: relative;
 		flex: none;
 		-webkit-tap-highlight-color: transparent;
 	}
-	@media (prefers-color-scheme: dark) {
+	@media (prefers-color-scheme: light) {
 		.pile {
-			--print: #e9e6de;
-			--pen: #2b2a33;
+			--print: #fdfcf8;
 		}
 	}
 
@@ -64,10 +63,7 @@ const scrawl = [-2, 1, 1.5, -1, 2.5, -1.5, 2, -2.5]; // the pen is never quite l
 		flex-direction: column;
 		background: var(--print);
 		border-radius: 1.5px;
-		box-shadow:
-			0 0 0 0.5px rgb(0 0 0 / 0.08),
-			0 1px 2px rgb(0 0 0 / 0.07),
-			0 6px 14px -6px rgb(0 0 0 / 0.22);
+		box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.75);
 		rotate: var(--r);
 		translate: calc(min(var(--d), 3) * 1.5px) calc(min(var(--d), 3) * -1.5px);
 		transition:
@@ -87,9 +83,12 @@ const scrawl = [-2, 1, 1.5, -1, 2.5, -1.5, 2, -2.5]; // the pen is never quite l
 		pointer-events: none;
 		border-radius: inherit;
 	}
-	@media (prefers-color-scheme: dark) {
+	@media (prefers-color-scheme: light) {
 		.print {
-			box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.75);
+			box-shadow:
+				0 0 0 0.5px rgb(0 0 0 / 0.08),
+				0 1px 2px rgb(0 0 0 / 0.07),
+				0 6px 14px -6px rgb(0 0 0 / 0.22);
 		}
 	}
 	.print img {
