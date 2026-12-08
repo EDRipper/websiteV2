@@ -52,9 +52,17 @@ const { caption = 'The strandbeest I’m building.' } = Astro.props;
 	const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const light = matchMedia('(prefers-color-scheme: light)');
 
-	// Light mode gets the white-background render multiplied onto the paper;
-	// dark mode gets a black-keyed one screened onto it. Either way the
-	// background lands exactly on the page colour: no box, no fringe.
+	// The render is drawn opaque onto a transparent canvas; the keying is a CSS
+	// mix-blend-mode on the canvas itself. Light mode multiplies the white
+	// background away, dark mode screens the black one away. Doing it in CSS
+	// against the real page colour (not an in-canvas blend) is the version iOS
+	// Safari actually honours: its canvas composite modes drop to source-over on
+	// video sources, which left the render's backdrop as an opaque box on mobile.
+	const setBlend = () => {
+		canvas.style.mixBlendMode = light.matches ? 'multiply' : 'screen';
+	};
+	setBlend();
+
 	const video = document.createElement('video');
 	video.muted = true;
 	video.loop = true;
@@ -63,7 +71,7 @@ const { caption = 'The strandbeest I’m building.' } = Astro.props;
 	video.setAttribute('aria-hidden', 'true');
 	fig.append(video);
 
-	let W = 0, H = 0, dpr = 1, dh = 0, dw = 0, paper = '#fff';
+	let W = 0, H = 0, dpr = 1, dh = 0, dw = 0;
 	let x = 0, lastT = -1, visible = false, raf = 0;
 
 	const fit = () => {
@@ -75,17 +83,13 @@ const { caption = 'The strandbeest I’m building.' } = Astro.props;
 		dh = H - 2;
 		dw = dh * (VW / VH);
 		if (!x) x = Math.min(W * 0.18, 200);
-		paper = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim() || paper;
 		draw();
 	};
 
 	const draw = () => {
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-		ctx.globalCompositeOperation = 'source-over';
-		ctx.fillStyle = paper;
-		ctx.fillRect(0, 0, W, H);
+		ctx.clearRect(0, 0, W, H);
 		if (video.readyState < 2) return;
-		ctx.globalCompositeOperation = light.matches ? 'multiply' : 'screen';
 		for (const ox of [0, -(W + dw)]) {
 			const px = x + ox;
 			if (px > -dw && px < W) ctx.drawImage(video, px, H - dh, dw, dh);
@@ -134,6 +138,7 @@ const { caption = 'The strandbeest I’m building.' } = Astro.props;
 		if (reduce) video.addEventListener('seeked', draw);
 	};
 	light.addEventListener('change', () => {
+		setBlend();
 		fit();
 		load();
 	});
