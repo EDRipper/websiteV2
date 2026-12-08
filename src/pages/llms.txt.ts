@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { me, story, projects, sides, SITE, tenTors } from '../data/content';
+import { me, story, projects, sides, SITE, tenTors, beest } from '../data/content';
 
 export const GET: APIRoute = () => {
 	const body = [
@@ -21,7 +21,8 @@ export const GET: APIRoute = () => {
 		`- CV: ${SITE}/cv.pdf`,
 		'',
 		`## Writing`,
-		`- [${tenTors.title}](${SITE}/blog/${tenTors.slug})`
+		`- [${tenTors.title}](${SITE}/blog/${tenTors.slug})`,
+		`- [${beest.title}](${SITE}/blog/${beest.slug})`
 	].join('\n');
 	return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 };
