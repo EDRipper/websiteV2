@@ -145,8 +145,5 @@ export const beest = {
 		`On the last day we met Theo Jansen himself, on the beach. He’d brought beests made of ordinary electrical conduit, running on nothing but compressed air, that steered themselves and anchored against the wind using logic he’d built out of PVC: NOT gates made of tubing, no electronics anywhere. Watching the person who invented the whole thing demo it a few metres from where he builds them, surrounded by thirty kids I’d talked into crossing a continent, is hard to beat.`,
 		`The best part was the part I never planned. Give people something genuinely cool to build together, and enough room around it, and the rest just happens on its own: the side quests, the in-jokes, the friendships that outlast the weekend. I’m still building my own strandbeest because of it.`
 	],
-	reels: [
-		{ src: '/img/beest-reel-v2.mp4', caption: 'Beest, cut into a reel.' },
-		{ src: '/img/beest-reel-v4-grid.mp4', caption: 'Four takes at once.' }
-	]
+	hero: '/img/beest-reel-v4-grid.mp4'
 };
