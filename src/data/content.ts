@@ -51,7 +51,8 @@ export const projects: Item[] = [
 	{
 		name: 'Beest hackathon',
 		blurb: 'Convincing 30 teens to fly to the Netherlands to watch the strandbeests walk.',
-		doodle: 'windmill'
+		doodle: 'windmill',
+		href: '/blog/beest'
 	},
 	{
 		name: 'AI experiments',
@@ -129,5 +130,23 @@ export const tenTors = {
 		"The hardest part came at the end of day one. We were exhausted, nearly out of water and too far from a river to get more, and what little we had was saved for cooking. As the sun went down we found ourselves stuck in a bog on the wrong side of our seventh checkpoint, with a twenty-minute window before it closed. We didn't make it. So we spent all of day two on the brink of disqualification, rushing into checkpoints minutes before each cut-off, reminding ourselves that it wouldn't be worth anything if it wasn't a challenge.",
 		'We had trained hard over the winter, hiking together in fog, hail and even snow, but nothing prepared us for the heat. Most of our safety gear was survival blankets and extra layers: the opposite of what we needed. We had first aid kits, plasters and painkillers, but there was no avoiding the blisters. You could tell who had done the challenge for days afterwards by the distinctive "Ten Tors limp".',
 		"Despite all that, I loved it. The sense of accomplishment is immense, the bond we formed as a team is unbreakable, and the finish-line pasty makes it all worth it. Ten Tors isn't a race. It's about finding your limits and pushing past them, and you need everyone around you, your own team and beyond, to do that."
+	]
+};
+
+export const beest = {
+	title: 'Beest: thirty teens and a walking sculpture',
+	slug: 'beest',
+	meta: 'August 2026 · Scheveningen',
+	body: [
+		`Beest was a program I ran through Hack Club in the summer of 2026. The pitch was simple, and slightly unhinged: build something real, track the hours you spend on it, and the best builders get flown to the Netherlands to watch Theo Jansen’s strandbeests walk on the beach where he makes them. Hundreds of teenagers shipped projects. Thirty of them ended up on the flight.`,
+		`For a few months it was most of my life. I reviewed submissions until I couldn’t see straight, built out a team to review the rest, ran a shop where people spent what they earned on hardware and plane tickets, and watched a Slack channel that was, briefly, busier than the main lounge. It nearly got cancelled more than once. It didn’t.`,
+		`Then we actually went. Scheveningen, late August, thirty people who in a lot of cases only knew each other as usernames. There was one fixed goal for the weekend: build a strandbeest together. We split into teams, each one took a leg of a giant wooden beest, and we spent the first day arguing about joints and sending people across the city to hunt down the right bolts.`,
+		`We visited Jansen’s mortuarium, the row of retired beests he keeps like fossils, and got to push them around by hand to feel how they move. Ours, once it was finished, stood up perfectly and then flatly refused to walk: the frame flexed just enough to throw the gears out of line. So we stopped fighting it and decorated it instead, which was the right call.`,
+		`On the last day we met Theo Jansen himself, on the beach. He’d brought beests made of ordinary electrical conduit, running on nothing but compressed air, that steered themselves and anchored against the wind using logic he’d built out of PVC: NOT gates made of tubing, no electronics anywhere. Watching the person who invented the whole thing demo it a few metres from where he builds them, surrounded by thirty kids I’d talked into crossing a continent, is hard to beat.`,
+		`The best part was the part I never planned. Give people something genuinely cool to build together, and enough room around it, and the rest just happens on its own: the side quests, the in-jokes, the friendships that outlast the weekend. I’m still building my own strandbeest because of it.`
+	],
+	reels: [
+		{ src: '/img/beest-reel-v2.mp4', caption: 'Beest, cut into a reel.' },
+		{ src: '/img/beest-reel-v4-grid.mp4', caption: 'Four takes at once.' }
 	]
 };
