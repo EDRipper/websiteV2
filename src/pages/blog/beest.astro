@@ -8,7 +8,7 @@ import { beest } from '../../data/content';
 <Base title={`${beest.title} · Euan Ripper`} description="Beest: the Hack Club program I ran in 2026, and the weekend thirty teens spent building a strandbeest on a Dutch beach and meeting Theo Jansen.">
 	<main>
 		<figure class="reel">
-			<video src={beest.hero} autoplay muted loop playsinline controls width="960" height="720"></video>
+			<video src={beest.hero} autoplay loop playsinline width="960" height="720"></video>
 		</figure>
 		<article class="wrap post">
 			<a class="back mono" href="/">← Euan Ripper</a>
@@ -62,3 +62,25 @@ import { beest } from '../../data/content';
 		margin-top: 1.1rem;
 	}
 </style>
+
+<script>
+	// Try to play the header reel with sound. Browsers block unmuted autoplay
+	// until the page has been interacted with, so if that first attempt is
+	// refused we fall back to muted playback and unmute on the first gesture.
+	const video = document.querySelector<HTMLVideoElement>('.reel video');
+	if (video) {
+		video.muted = false;
+		video.volume = 1;
+		video.play().catch(() => {
+			video.muted = true;
+			video.play().catch(() => {});
+			const unmute = () => {
+				video.muted = false;
+				video.play().catch(() => {});
+			};
+			for (const ev of ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'] as const) {
+				addEventListener(ev, unmute, { once: true, passive: true });
+			}
+		});
+	}
+</script>
