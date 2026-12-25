@@ -5,6 +5,8 @@ import Beest from '../components/Beest.astro';
 import Flight from '../components/Flight.astro';
 import List from '../components/List.astro';
 import Footer from '../components/Footer.astro';
+import Icon from '../components/Icon.astro';
+import Sticker from '../components/Sticker.astro';
 import { me, story, projects, sides } from '../data/content';
 
 const words = (s: string) => s.trim().split(/\s+/).length;
@@ -20,9 +22,9 @@ const words = (s: string) => s.trim().split(/\s+/).length;
 						<span id="say" role="tooltip" class="say-tip mono">pronounced “yoo-un”</span>
 					</h1>
 					<nav class="links mono rise" style="--i:1" aria-label="Elsewhere">
-						{me.socials.map((s) => <a href={s.url} target="_blank" rel="noopener">{s.name}</a>)}
-						<a href="/cv.pdf">CV</a>
-						<a href={`mailto:${me.email}`}>Email</a>
+						{me.socials.map((s) => <a href={s.url} target="_blank" rel="noopener"><Icon name={s.name} /><span>{s.name}</span></a>)}
+						<a href="/cv.pdf"><Icon name="CV" /><span>CV</span></a>
+						<a href={`mailto:${me.email}`}><Icon name="Email" /><span>Email</span></a>
 					</nav>
 				</div>
 				<div class="rise" style="--i:2"><Photos /></div>
@@ -32,10 +34,10 @@ const words = (s: string) => s.trim().split(/\s+/).length;
 				I’m a maker from rural England, studying Mechatronics and Robotics at Loughborough.
 				At 18 I moved to America on a $50,000 Hack Club fellowship and spent a year running
 				hackathons that got teens coding for 10,000 hours. Right now I’m building
-				a strandbeest.
+				fighting robots and learning Chinese.
 			</p>
 			<p class="aside rise" style="--i:4">
-				I also can ride a unicycle, run ultramarathons, and once addressed the European Parliament.
+				I also ride unicycles, rollerblade and love running.
 			</p>
 		</header>
 
@@ -62,6 +64,7 @@ const words = (s: string) => s.trim().split(/\s+/).length;
 	</main>
 
 	<Footer />
+	<Sticker />
 </Base>
 
 <style>
@@ -95,6 +98,13 @@ const words = (s: string) => s.trim().split(/\s+/).length;
 		font-weight: 400;
 		letter-spacing: 0.01em;
 		padding-top: 0.6rem;
+	}
+	/* Sized so the name is as wide as the row of links under it. */
+	@media (min-width: 40.01rem) {
+		.name {
+			font-size: 4.5rem;
+			margin-left: -0.07em; /* the font's own space before the E */
+		}
 	}
 	.say {
 		all: unset;
@@ -143,11 +153,21 @@ const words = (s: string) => s.trim().split(/\s+/).length;
 		margin-top: 1rem;
 		font-size: 0.75rem;
 	}
+	/* Underline the word, not the logo beside it. */
 	.links a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
 		color: var(--ink);
-		text-decoration-color: var(--rule);
+		text-decoration: none;
 	}
-	.links a:hover {
+	.links span {
+		text-decoration: underline;
+		text-decoration-color: var(--rule);
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.2em;
+	}
+	.links a:hover span {
 		text-decoration-color: var(--ink);
 	}
 	.block {

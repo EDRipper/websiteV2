@@ -1,0 +1,79 @@
+---
+import Base from '../../layouts/Base.astro';
+import Doodle from '../../components/Doodle.astro';
+import Footer from '../../components/Footer.astro';
+import { flagship } from '../../data/content';
+const { title, meta, body, site } = flagship;
+---
+
+<Base title={`${title} · Euan Ripper`} description="Running a game jam in Los Angeles with some of YouTube’s biggest tech creators and 75 teenagers from across the world.">
+	<main>
+		<article class="wrap post">
+			<a class="back mono" href="/">← Euan Ripper</a>
+			<div class="head">
+				<Doodle type="jump" />
+				<p class="mono">{meta}</p>
+			</div>
+			<h1>{title}</h1>
+			{body.map((p) => <p>{p}</p>)}
+			<p>You can see more about the event on <a href={site.url} target="_blank" rel="noopener">{site.name}</a>.</p>
+			<div class="site" tabindex="0" role="region" aria-label="Picture of the event’s website, scrollable">
+				<picture>
+					<source media="(max-width: 40rem)" srcset="/img/flagship-site-phone.webp" width="683" height="15740" />
+					<img src="/img/flagship-site.webp" alt="The Campfire Flagship website: a game jam in Los Angeles, 20 to 22 February 2026, with how it works, the YouTubers taking part, prizes and an FAQ" width="1185" height="7727" loading="lazy" decoding="async" />
+				</picture>
+			</div>
+		</article>
+	</main>
+	<Footer />
+</Base>
+
+<style>
+	.post {
+		padding-top: clamp(2.5rem, 8vh, 5rem);
+	}
+	.back {
+		text-decoration: none;
+	}
+	.back:hover {
+		color: var(--ink);
+	}
+	.head {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		margin-top: 3.5rem;
+	}
+	h1 {
+		margin-top: 1rem;
+		font-size: clamp(2rem, 6vw, 2.6rem);
+		line-height: 1.1;
+		font-weight: 420;
+		letter-spacing: -0.01em;
+		font-variation-settings: 'opsz' 72;
+	}
+	h1 + p {
+		margin-top: 1.5rem;
+	}
+	.post > p + p {
+		margin-top: 1.1rem;
+	}
+	/* The event's site as one long picture in a window that scrolls (the live site is too
+	   heavy to embed), a little wider than the text. */
+	.site {
+		width: min(60rem, 100vw - 2.5rem);
+		height: min(40rem, 75svh);
+		margin: 2rem 0 0 50%;
+		translate: -50%;
+		overflow-y: auto;
+		border: 1px solid var(--rule);
+		border-radius: 4px;
+		background: #0b0b1e;
+		scrollbar-width: thin;
+		scrollbar-color: #5a5a8a #0b0b1e;
+	}
+	.site img {
+		width: 100%;
+		height: auto;
+	}
+</style>

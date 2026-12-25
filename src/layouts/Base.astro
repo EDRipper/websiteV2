@@ -1,8 +1,9 @@
 ---
 import '@fontsource-variable/newsreader/opsz.css';
 import '../styles/global.css';
+import Analytics from '@vercel/analytics/astro';
 import { SITE } from '../data/content';
-import Sticker from '../components/Sticker.astro';
+import ThemeToggle from '../components/ThemeToggle.astro';
 
 interface Props {
 	title?: string;
@@ -13,7 +14,7 @@ interface Props {
 const {
 	title = 'Euan Ripper',
 	themeColor,
-	description = 'Maker from rural England. Hack Club fellow, strandbeest builder, Mechatronics and Robotics student at Loughborough.'
+	description = 'Maker from rural England. Mechatronics and Robotics student at Loughborough, and a manager and coach to new fellows at Hack Club.'
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname, SITE).href;
 ---
@@ -23,6 +24,12 @@ const canonical = new URL(Astro.url.pathname, SITE).href;
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<script is:inline>
+			// Dark by default; apply a saved light-mode choice before anything paints.
+			try {
+				if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light';
+			} catch {}
+		</script>
 		<title>{title}</title>
 		<meta name="description" content={description} />
 		<link rel="canonical" href={canonical} />
@@ -31,10 +38,7 @@ const canonical = new URL(Astro.url.pathname, SITE).href;
 			themeColor ? (
 				<meta name="theme-color" content={themeColor} />
 			) : (
-				<>
-					<meta name="theme-color" content="#131312" />
-					<meta name="theme-color" content="#f7f6f2" media="(prefers-color-scheme: light)" />
-				</>
+				<meta name="theme-color" content="#131312" data-auto />
 			)
 		}
 		<meta property="og:title" content={title} />
@@ -46,6 +50,7 @@ const canonical = new URL(Astro.url.pathname, SITE).href;
 	</head>
 	<body>
 		<slot />
-		<Sticker />
+		<ThemeToggle />
+		<Analytics />
 	</body>
 </html>

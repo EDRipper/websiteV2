@@ -16,9 +16,9 @@ const { items } = Astro.props;
 				</div>
 				<div class="text">
 					<h3>
-						{it.href ? <a href={it.href}>{it.name}</a> : it.name}
+						{it.href ? <a href={it.href} {...(it.href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}>{it.name}</a> : it.name}
 						{it.status && <span class="status mono">{it.status}</span>}
-						{it.href && <span class="more mono">read →</span>}
+						{it.href ? <span class="more mono">read →</span> : <span class="soon mono">post coming soon</span>}
 					</h3>
 					<p>{it.blurb}</p>
 				</div>
@@ -74,7 +74,8 @@ const { items } = Astro.props;
 		border-radius: 50%;
 		border: 1px solid var(--muted);
 	}
-	.more {
+	.more,
+	.soon {
 		font-weight: 400;
 	}
 	.text p {

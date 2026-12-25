@@ -6,6 +6,7 @@ import { photos } from '../data/content';
 const tilts = [-3.5, 3, 2.5, -1, 4, -2.5, 1.5, -4];
 const pos = ['50% 40%', '46% 55%', '50% 30%', '50% 30%', '35% 45%', '50% 30%', '50% 40%', '50% 30%'];
 const scrawl = [-2, 1, 1.5, -1, 2.5, -1.5, 2, -2.5]; // the pen is never quite level
+const fit = (note: string) => Math.min(1, 16.5 / note.length).toFixed(2); // long ones are written smaller, to stay on the print
 ---
 
 <div class="pile">
@@ -23,7 +24,7 @@ const scrawl = [-2, 1, 1.5, -1, 2.5, -1.5, 2, -2.5]; // the pen is never quite l
 						decoding="async"
 						fetchpriority={i === 0 ? 'high' : 'low'}
 					/>
-					<figcaption class="hand" style={`--s:${scrawl[i]}deg`}>{p.note}</figcaption>
+					<figcaption class="hand" style={`--s:${scrawl[i]}deg; --fit:${fit(p.note)}`}>{p.note}</figcaption>
 				</figure>
 			))
 		}
@@ -39,10 +40,8 @@ const scrawl = [-2, 1, 1.5, -1, 2.5, -1.5, 2, -2.5]; // the pen is never quite l
 		flex: none;
 		-webkit-tap-highlight-color: transparent;
 	}
-	@media (prefers-color-scheme: light) {
-		.pile {
-			--print: #fdfcf8;
-		}
+	:global([data-theme='light']) .pile {
+		--print: #fdfcf8;
 	}
 
 	.stack {
@@ -83,13 +82,11 @@ const scrawl = [-2, 1, 1.5, -1, 2.5, -1.5, 2, -2.5]; // the pen is never quite l
 		pointer-events: none;
 		border-radius: inherit;
 	}
-	@media (prefers-color-scheme: light) {
-		.print {
-			box-shadow:
-				0 0 0 0.5px rgb(0 0 0 / 0.08),
-				0 1px 2px rgb(0 0 0 / 0.07),
-				0 6px 14px -6px rgb(0 0 0 / 0.22);
-		}
+	:global([data-theme='light']) .print {
+		box-shadow:
+			0 0 0 0.5px rgb(0 0 0 / 0.08),
+			0 1px 2px rgb(0 0 0 / 0.07),
+			0 6px 14px -6px rgb(0 0 0 / 0.22);
 	}
 	.print img {
 		flex: 1;
@@ -102,9 +99,10 @@ const scrawl = [-2, 1, 1.5, -1, 2.5, -1.5, 2, -2.5]; // the pen is never quite l
 	.print figcaption {
 		height: 1.5rem;
 		line-height: 1.5rem;
-		font-size: 1.15rem;
+		font-size: calc(1.15rem * var(--fit));
 		text-align: center;
 		color: var(--pen);
+		-webkit-text-stroke: 0.4px currentColor; /* a firmer pen: the font has no bold */
 		rotate: var(--s);
 		white-space: nowrap;
 		overflow: hidden;
@@ -134,7 +132,7 @@ const scrawl = [-2, 1, 1.5, -1, 2.5, -1.5, 2, -2.5]; // the pen is never quite l
 		.print figcaption {
 			height: 1.15rem;
 			line-height: 1.15rem;
-			font-size: 0.95rem;
+			font-size: calc(0.95rem * var(--fit));
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

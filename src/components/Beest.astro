@@ -6,7 +6,7 @@
 interface Props {
 	caption?: string;
 }
-const { caption = 'The strandbeest I’m building.' } = Astro.props;
+const { caption = 'The walking assembly, in CAD, from my strandbeest project' } = Astro.props;
 ---
 
 <figure class="beest">
@@ -50,18 +50,40 @@ const { caption = 'The strandbeest I’m building.' } = Astro.props;
 	const canvas = fig.querySelector<HTMLCanvasElement>('.lane')!;
 	const ctx = canvas.getContext('2d')!;
 	const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-	const light = matchMedia('(prefers-color-scheme: light)');
 
-	// The render is drawn opaque onto a transparent canvas; the keying is a CSS
-	// mix-blend-mode on the canvas itself. Light mode multiplies the white
-	// background away, dark mode screens the black one away. Doing it in CSS
-	// against the real page colour (not an in-canvas blend) is the version iOS
-	// Safari actually honours: its canvas composite modes drop to source-over on
-	// video sources, which left the render's backdrop as an opaque box on mobile.
-	const setBlend = () => {
-		canvas.style.mixBlendMode = light.matches ? 'multiply' : 'screen';
+	// The render has a white background, taken out here a pixel at a time: the paler
+	// a pixel, the more of it is background. That gives real transparency, so it
+	// sits on any page colour. (CSS blend modes used to do this, but anything that
+	// isolates the canvas, like the entrance animation around it, turned the
+	// background into a solid box.)
+	const cut = document.createElement('canvas');
+	cut.width = VW;
+	cut.height = VH;
+	const cutCtx = cut.getContext('2d', { willReadFrequently: true })!;
+	const SOLID = 150, CLEAR = 240; // darkest channel: all beest below, all background above
+	let cutAt = -1; // the video time that's in `cut`
+	const key = () => {
+		if (video.currentTime === cutAt) return;
+		cutAt = video.currentTime;
+		cutCtx.drawImage(video, 0, 0, VW, VH);
+		const frame = cutCtx.getImageData(0, 0, VW, VH);
+		const d = frame.data;
+		for (let i = 0; i < d.length; i += 4) {
+			const low = Math.min(d[i], d[i + 1], d[i + 2]);
+			if (low <= SOLID) continue;
+			if (low >= CLEAR) {
+				d[i + 3] = 0;
+				continue;
+			}
+			// An edge: part beest, part white. Take the white back out of its colour,
+			// and lean it toward the render's dark outline so it never glows.
+			const a = (CLEAR - low) / (CLEAR - SOLID);
+			const shade = 0.6 + 0.4 * a;
+			for (let c = i; c < i + 3; c++) d[c] = ((d[c] - (1 - a) * 255) / a) * shade;
+			d[i + 3] = a * 255;
+		}
+		cutCtx.putImageData(frame, 0, 0);
 	};
-	setBlend();
 
 	const video = document.createElement('video');
 	video.muted = true;
@@ -90,9 +112,10 @@ const { caption = 'The strandbeest I’m building.' } = Astro.props;
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 		ctx.clearRect(0, 0, W, H);
 		if (video.readyState < 2) return;
+		key();
 		for (const ox of [0, -(W + dw)]) {
 			const px = x + ox;
-			if (px > -dw && px < W) ctx.drawImage(video, px, H - dh, dw, dh);
+			if (px > -dw && px < W) ctx.drawImage(cut, px, H - dh, dw, dh);
 		}
 	};
 
@@ -126,10 +149,9 @@ const { caption = 'The strandbeest I’m building.' } = Astro.props;
 	}).observe(canvas);
 	new ResizeObserver(fit).observe(canvas);
 
-	// Fetch after first paint, and only the version for the current scheme.
+	// Fetch after first paint.
 	const load = () => {
-		video.src = `/img/beest-walk-${light.matches ? 'white' : 'black'}.mp4`;
-		lastT = -1;
+		video.src = '/img/beest-walk-white.mp4';
 		video.addEventListener('loadeddata', () => {
 			if (reduce) video.currentTime = 1.3;
 			draw();
@@ -137,10 +159,5 @@ const { caption = 'The strandbeest I’m building.' } = Astro.props;
 		}, { once: true });
 		if (reduce) video.addEventListener('seeked', draw);
 	};
-	light.addEventListener('change', () => {
-		setBlend();
-		fit();
-		load();
-	});
 	'requestIdleCallback' in window ? requestIdleCallback(load, { timeout: 800 }) : setTimeout(load, 200);
 </script>

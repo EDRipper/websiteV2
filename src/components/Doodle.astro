@@ -2,7 +2,8 @@
 // One small line drawing per project, drawn still. A few move, and only on
 // hover (see scripts/doodles.ts): the strandbeest leg (a real Jansen linkage,
 // solved live), the Turing patterns (a real reaction-diffusion sim), the
-// windmill's sails, the plane flying past clouds. The red dot is always "me".
+// windmill's sails, the unicycle's wheel, the plane flying past clouds, me going
+// round Ten Tors and along the ultramarathon. The red dot is always "me".
 import type { Doodle } from '../data/content';
 interface Props {
 	type: Doodle;
@@ -176,18 +177,22 @@ const seats: { x: number; y: number; me: boolean }[] = [];
 			{type === 'unicycle' && (
 				<>
 					<path d="M2 42.4 H62" class="faint" />
-					<circle cx="32" cy="34" r="8" />
+					<g class="wheel">
+						<path d="M32 26 V42 M25.07 30 L38.93 38 M25.07 38 L38.93 30" class="thin faint" />
+						<circle cx="32" cy="34" r="8" />
+						<path d="M32 34 L30 37.5 M32 34 L34 30.5" class="thin" />
+					</g>
 					<circle cx="32" cy="34" r="1.2" class="fill" />
-					<path d="M32 34 L30 37.5 M32 34 L34 30.5" class="thin" />
 					<path d="M32 34 L32.8 14" />
 					<path d="M26.5 13.2 C29 11.3 35 11 38.5 12.6 C37 14.6 29 15.2 26.5 13.2 Z" class="paper" />
-					<path d="M30 37.5 h-2.5 M34 30.5 h2.5" />
+					<path d="M30 37.5 h-2.5" class="pedal" />
+					<path d="M34 30.5 h2.5" class="pedal" />
 				</>
 			)}
 
 			{type === 'tors' && (
 				<>
-					<path d={torsPath} class="faint dash" />
+					<path d={torsPath} class="faint dash trail" />
 					{tors.map(([x, y]) => (
 						<path d={`M${(x - 2.2).toFixed(1)} ${(y + 1.4).toFixed(1)} L${x.toFixed(1)} ${(y - 2.2).toFixed(1)} L${(x + 2.2).toFixed(1)} ${(y + 1.4).toFixed(1)}`} class="tor" />
 					))}
@@ -197,7 +202,7 @@ const seats: { x: number; y: number; me: boolean }[] = [];
 
 			{type === 'route' && (
 				<>
-					<path d={routePath} />
+					<path d={routePath} class="trail" />
 					<circle cx="5" cy="13" r="1.4" class="fill" />
 					<circle cx={routeEnd[0].toFixed(1)} cy={routeEnd[1].toFixed(1)} r="2" class="me" />
 					<text x="5" y="38" class="tiny">54 km</text>

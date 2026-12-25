@@ -1,5 +1,5 @@
 // The doodles that move on hover: the Jansen linkage, the Turing patterns, the windmill,
-// the plane, the sticker, the video, the letters and the agent. Each
+// the unicycle, the two routes, the plane, the sticker, the video, the letters and the agent. Each
 // runs while its row is hovered or focused; on touch screens, while the row sits
 // in the middle band of the screen. Everything else on the list is a still drawing.
 
@@ -96,6 +96,12 @@ function turing(canvas: HTMLCanvasElement): Player {
 		{ f: 0.029, k: 0.057 } // stripes
 	];
 	let regime = 0;
+	// The live settings ease from one regime to the other. Jumping straight from stripes
+	// to spots starves the whole pattern at once, and blank is a state it never leaves.
+	let { f, k } = REGIMES[0];
+	const EASE = 1500; // steps
+	const df = Math.abs(REGIMES[1].f - REGIMES[0].f) / EASE, dk = Math.abs(REGIMES[1].k - REGIMES[0].k) / EASE;
+	const toward = (now: number, to: number, by: number) => (now < to ? Math.min(to, now + by) : Math.max(to, now - by));
 	const ctx = canvas.getContext('2d')!;
 	const img = ctx.createImageData(W, H);
 	let ink = [27, 26, 24];
@@ -110,10 +116,14 @@ function turing(canvas: HTMLCanvasElement): Player {
 				v[i] = 0.5 + Math.random() * 0.2; u[i] = 0.5;
 			}
 	};
-	for (let n = 0; n < 9; n++) seed((Math.random() * W) | 0, (Math.random() * H) | 0, 2);
+	const sow = (spots: number) => {
+		for (let n = 0; n < spots; n++) seed((Math.random() * W) | 0, (Math.random() * H) | 0, 2);
+	};
+	sow(9);
 
 	const step = () => {
-		const { f, k } = REGIMES[regime];
+		f = toward(f, REGIMES[regime].f, df);
+		k = toward(k, REGIMES[regime].k, dk);
 		for (let y = 0; y < H; y++) {
 			const yu = ((y - 1 + H) % H) * W, yd = ((y + 1) % H) * W, yc = y * W;
 			for (let x = 0; x < W; x++) {
@@ -127,23 +137,34 @@ function turing(canvas: HTMLCanvasElement): Player {
 		}
 		[u, u2] = [u2, u]; [v, v2] = [v2, v];
 	};
+	const inkAt = (i: number) => Math.max(0, Math.min(1, (v[i] - 0.17) * 14));
+	// Run it on, topping it up with fresh spots if it's thinning out, so it can't die off.
+	const SPARSE = 0.06; // share of the canvas inked; a settled pattern has 0.2 to 0.4
+	const advance = (steps: number) => {
+		for (let done = 0; done < steps; done += 15) {
+			for (let n = Math.min(15, steps - done); n > 0; n--) step();
+			let inked = 0;
+			for (let i = 0; i < N; i++) inked += inkAt(i);
+			if (inked / N < SPARSE) sow(3);
+		}
+	};
 	const paint = () => {
 		const d = img.data;
 		for (let i = 0; i < N; i++) {
-			const a = Math.max(0, Math.min(1, (v[i] - 0.17) * 14));
+			const a = inkAt(i);
 			d[i * 4] = ink[0]; d[i * 4 + 1] = ink[1]; d[i * 4 + 2] = ink[2]; d[i * 4 + 3] = a * 255;
 		}
 		ctx.putImageData(img, 0, 0);
 	};
 	readInk();
-	matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readInk(); paint(); });
+	document.addEventListener('themechange', () => { readInk(); paint(); });
 
 	// Grow a first pattern in idle time, so it has something to show at rest.
 	let warm = 0;
 	const warmup = () => {
-		for (let n = 0; n < 150; n++) step();
+		advance(150);
 		paint();
-		if ((warm += 150) < 2400) requestIdleCallback ? requestIdleCallback(warmup) : setTimeout(warmup, 16);
+		if ((warm += 150) < 2400) 'requestIdleCallback' in window ? requestIdleCallback(warmup) : setTimeout(warmup, 16);
 	};
 	const io = new IntersectionObserver((es) => {
 		if (es[0].isIntersecting) { io.disconnect(); warmup(); }
@@ -156,7 +177,7 @@ function turing(canvas: HTMLCanvasElement): Player {
 	let raf = 0, left = 0;
 	const tick = () => {
 		const n = Math.min(15, left);
-		for (let i = 0; i < n; i++) step();
+		advance(n);
 		left -= n;
 		paint();
 		raf = left > 0 ? requestAnimationFrame(tick) : 0;
@@ -165,7 +186,7 @@ function turing(canvas: HTMLCanvasElement): Player {
 		play() {
 			if (raf) return;
 			regime = 1 - regime;
-			for (let n = 0; n < 4; n++) seed((Math.random() * W) | 0, (Math.random() * H) | 0, 2);
+			sow(4);
 			left = RUN;
 			raf = requestAnimationFrame(tick);
 		},
@@ -173,27 +194,47 @@ function turing(canvas: HTMLCanvasElement): Player {
 	};
 }
 
-/* ── Windmill: hover and the sails pick up speed; leave and they coast to a stop ── */
-function windmill(svg: SVGSVGElement): Player {
-	const sails = svg.querySelector('.sails')!;
-	const TOP = 120; // degrees per second at full speed
-	let angle = 18, speed = 0, target = 0, raf = 0, last = 0;
+/* ── Things that spin: hover and they pick up speed; leave and they coast to a stop ── */
+// top: degrees per second at full speed.
+function spinner(start: number, top: number, turn: (angle: number) => void): Player {
+	let angle = start, speed = 0, target = 0, raf = 0, last = 0;
 	const tick = (now: number) => {
 		const dt = Math.min(0.05, (now - last) / 1000);
 		last = now;
-		// Heavy sails: slow to get going, slower still to stop.
+		// There's weight to them: slow to get going, slower still to stop.
 		speed += (target - speed) * (1 - Math.exp(-dt * (target ? 1.6 : 0.9)));
 		angle = (angle + speed * dt) % 360;
-		sails.setAttribute('transform', `rotate(${angle.toFixed(2)} 32 15)`);
+		turn(angle);
 		raf = target || speed > 0.5 ? requestAnimationFrame(tick) : 0;
 	};
 	const go = () => {
 		if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
 	};
 	return {
-		play() { target = TOP; go(); },
+		play() { target = top; go(); },
 		stop() { target = 0; go(); }
 	};
+}
+
+function windmill(svg: SVGSVGElement): Player {
+	const sails = svg.querySelector('.sails')!;
+	return spinner(18, 120, (a) => sails.setAttribute('transform', `rotate(${a.toFixed(2)} 32 15)`));
+}
+
+// The wheel and cranks turn together; the pedals go round with them but stay level.
+function unicycle(svg: SVGSVGElement): Player {
+	const wheel = svg.querySelector('.wheel')!;
+	const pedals = [...svg.querySelectorAll('.pedal')];
+	const CRANK = [-2, 3.5]; // hub to the first pedal, as drawn; the other is opposite
+	return spinner(0, 260, (a) => {
+		wheel.setAttribute('transform', `rotate(${a.toFixed(2)} 32 34)`);
+		const r = (a * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+		const dx = CRANK[0] * c - CRANK[1] * s - CRANK[0], dy = CRANK[0] * s + CRANK[1] * c - CRANK[1];
+		pedals.forEach((p, i) => {
+			const side = i ? -1 : 1;
+			p.setAttribute('transform', `translate(${(side * dx).toFixed(2)} ${(side * dy).toFixed(2)})`);
+		});
+	});
 }
 
 // Fellowship: the plane I flew out on. Hover and it flies: the clouds slide past
@@ -260,6 +301,47 @@ function cycle(period: number, render: (t: number) => void, onWrap?: () => void)
 }
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (v: number) => { v = clamp01(v); return v * v * (3 - 2 * v); };
+
+// Ten Tors: I walk the loop while you're over it, and slow to a stop when you leave.
+function tors(svg: SVGSVGElement): Player {
+	const trail = svg.querySelector<SVGPathElement>('.trail')!;
+	const me = svg.querySelector('.me')!;
+	const len = trail.getTotalLength();
+	const put = (deg: number) => {
+		const p = trail.getPointAtLength((deg / 360) * len);
+		me.setAttribute('cx', p.x.toFixed(2));
+		me.setAttribute('cy', p.y.toFixed(2));
+	};
+	// Set off from wherever the dot's drawn: the nearest point on the trail.
+	const x = +me.getAttribute('cx')!, y = +me.getAttribute('cy')!;
+	let start = 0, best = Infinity;
+	for (let a = 0; a < 360; a += 2) {
+		const p = trail.getPointAtLength((a / 360) * len);
+		const d = Math.hypot(p.x - x, p.y - y);
+		if (d < best) { best = d; start = a; }
+	}
+	put(start);
+	return spinner(start, 55, put); // 6.5 s a lap
+}
+
+// The ultramarathon: back to the start line, then the whole 54 km. Finishing is what
+// matters, so once I've set off I always get to the end.
+function route(svg: SVGSVGElement): Player {
+	const trail = svg.querySelector<SVGPathElement>('.trail')!;
+	const me = svg.querySelector('.me')!;
+	const len = trail.getTotalLength();
+	const R = +me.getAttribute('r')!;
+	const POP = 0.25, RUN = 4.5, REST = 1; // seconds
+	return cycle(POP * 2 + RUN + REST, (t) => {
+		// Shrink away at the finish, pop up at the start, run, and a breather at the end.
+		const gone = t > 0 && t < POP;
+		const along = t < POP ? 1 : smooth((t - POP * 2) / RUN);
+		const p = trail.getPointAtLength(along * len);
+		me.setAttribute('cx', p.x.toFixed(2));
+		me.setAttribute('cy', p.y.toFixed(2));
+		me.setAttribute('r', (R * (gone ? 1 - smooth(t / POP) : t === 0 ? 1 : smooth((t - POP) / POP))).toFixed(2));
+	});
+}
 
 // Stickers: the corner peels further back while you're over it, fluttering a
 // little, and lays flat again when you leave.
@@ -383,6 +465,9 @@ for (const row of document.querySelectorAll<HTMLElement>('[data-row]')) {
 	if (kind === 'linkage') list.push(linkage(el as SVGSVGElement));
 	else if (kind === 'turing') list.push(turing(el as HTMLCanvasElement));
 	else if (kind === 'windmill') list.push(windmill(el as SVGSVGElement));
+	else if (kind === 'unicycle') list.push(unicycle(el as SVGSVGElement));
+	else if (kind === 'tors') list.push(tors(el as SVGSVGElement));
+	else if (kind === 'route') list.push(route(el as SVGSVGElement));
 	else if (kind === 'flight') list.push(flight(el as SVGSVGElement));
 	else if (kind === 'sticker') list.push(sticker(el as SVGSVGElement));
 	else if (kind === 'jump') list.push(video(el as SVGSVGElement));

@@ -7,7 +7,7 @@ import { beest } from '../../data/content';
 
 <Base title={`${beest.title} · Euan Ripper`} description="Beest: the Hack Club program I ran in 2026, and the weekend thirty teens spent building a strandbeest on a Dutch beach and meeting Theo Jansen.">
 	<main>
-		<figure class="reel">
+		<figure class="wrap reel">
 			<video src={beest.hero} autoplay loop playsinline width="960" height="720"></video>
 		</figure>
 		<article class="wrap post">
@@ -24,16 +24,17 @@ import { beest } from '../../data/content';
 </Base>
 
 <style>
-	/* The reel is the header: full-bleed, flush to the top of the page, with the
-	   title and the rest of the post below it. */
+	/* The reel sits above the title at the width of the text, never cropped. */
 	.reel {
-		margin: 0;
+		margin-block: 0;
+		padding-top: clamp(4rem, 8vh, 5rem);
 	}
 	.reel video {
 		display: block;
 		width: 100%;
 		height: auto;
-		background: var(--ink);
+		border-radius: 4px;
+		background: var(--rule);
 	}
 	.post {
 		padding-top: clamp(2rem, 5vh, 3rem);

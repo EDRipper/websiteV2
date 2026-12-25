@@ -23,16 +23,15 @@
 	--ease: cubic-bezier(0.22, 1, 0.36, 1);
 	color-scheme: dark;
 }
-@media (prefers-color-scheme: light) {
-	:root {
-		--paper: #f7f6f2;
-		--ink: #1b1a18;
-		--muted: #6f6d67;
-		--faint: #b3b0a7;
-		--rule: #e3e0d7;
-		--accent: #e2482c;
-		color-scheme: light;
-	}
+/* Chosen with the toggle (see ThemeToggle.astro). */
+:root[data-theme='light'] {
+	--paper: #f7f6f2;
+	--ink: #1b1a18;
+	--muted: #6f6d67;
+	--faint: #b3b0a7;
+	--rule: #e3e0d7;
+	--accent: #e2482c;
+	color-scheme: light;
 }
 
 *,
